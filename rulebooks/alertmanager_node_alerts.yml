@@ -1,5 +1,5 @@
 ---
-- name: Respond to OpenShift node alerts
+- name: Respond to OpenShift Node Unschedulable
   hosts: all
 
   sources:
@@ -12,35 +12,29 @@
             splitter_key: payload.alerts
 
   rules:
-    - name: Launch workflow for a firing node alert
+    - name: Display firing Node Unschedulable alert
       condition:
         all:
           - event.status == "firing"
           - event.labels.automation_target == "eda"
-          - event.labels.node is defined
-          - event.labels.cluster is defined
-          - >-
-            event.labels.alertname == "EDANodeNotReady" or
-            event.labels.alertname == "EDANodeUnschedulable"
-
+          - event.labels.alertname == "EDANodeUnschedulable"
       action:
-        print_event:
-          pretty: true
+        debug:
+          msg: >-
+            NODE UNSCHEDULABLE FIRING:
+            cluster={{ event.labels.cluster }}
+            node={{ event.labels.node }}
 
-        # debug:
-        #   msg: >-
-        #     Received {{ event.labels.alertname }}
-        #     for {{ event.labels.cluster }}/{{ event.labels.node }}
-        #     with status {{ event.status }}
-
-        # run_workflow_template:
-        #   name: "{{ workflow_template_name }}"
-        #   organization: "{{ workflow_organization }}"
-        #   include_events: true
-        #   extra_vars:
-        #     openshift_cluster: "{{ event.labels.cluster }}"
-        #     openshift_node: "{{ event.labels.node }}"
-        #     openshift_alert_name: "{{ event.labels.alertname }}"
-        #     openshift_alert_status: "{{ event.status }}"
-        #     openshift_alert_started_at: "{{ event.startsAt }}"
+    - name: Display resolved Node Unschedulable alert
+      condition:
+        all:
+          - event.status == "resolved"
+          - event.labels.automation_target == "eda"
+          - event.labels.alertname == "EDANodeUnschedulable"
+      action:
+        debug:
+          msg: >-
+            NODE UNSCHEDULABLE ALERT RESOLVED:
+            cluster={{ event.labels.cluster }}
+            node={{ event.labels.node }}
 ...
